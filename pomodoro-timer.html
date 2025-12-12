@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomodoro Timer 🍅</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .container {
+            background: white;
+            padding: 50px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            min-width: 400px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .status {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 30px;
+            padding: 15px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .status.work {
+            background-color: #ff6b6b;
+            color: white;
+        }
+
+        .status.break {
+            background-color: #51cf66;
+            color: white;
+        }
+
+        .timer-display {
+            font-size: 6em;
+            font-weight: bold;
+            color: #333;
+            margin: 30px 0;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 5px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        #startBtn {
+            background-color: #51cf66;
+            color: white;
+        }
+
+        #startBtn:hover {
+            background-color: #40c057;
+        }
+
+        #pauseBtn {
+            background-color: #ffd43b;
+            color: #333;
+        }
+
+        #pauseBtn:hover {
+            background-color: #fcc419;
+        }
+
+        #resetBtn {
+            background-color: #ff6b6b;
+            color: white;
+        }
+
+        #resetBtn:hover {
+            background-color: #fa5252;
+        }
+
+        .pomodoro-counter {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .pomodoro-counter h3 {
+            color: #666;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .counter-value {
+            font-size: 3em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .tomato {
+            font-size: 2em;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Pomodoro Timer 🍅</h1>
+        
+        <div class="status work" id="statusDisplay">
+            Work tijd!
+        </div>
+
+        <div class="timer-display" id="timerDisplay">
+            25:00
+        </div>
+
+        <div class="controls">
+            <button id="startBtn">Start</button>
+            <button id="pauseBtn">Pause</button>
+            <button id="resetBtn">Reset</button>
+        </div>
+
+        <div class="pomodoro-counter">
+            <h3>Voltooide Pomodoro's</h3>
+            <div>
+                <span class="counter-value" id="counterValue">0</span>
+                <span class="tomato">🍅</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Timer variabelen
+        let timerInterval = null;
+        let timeLeft = 25 * 60; // 25 minuten in seconden
+        let isWorkMode = true;
+        let pomodoroCount = 0;
+        let isRunning = false;
+
+        // DOM elementen
+        const timerDisplay = document.getElementById('timerDisplay');
+        const statusDisplay = document.getElementById('statusDisplay');
+        const counterValue = document.getElementById('counterValue');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // Functie om tijd te formatteren naar MM:SS
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Update de display
+        function updateDisplay() {
+            timerDisplay.textContent = formatTime(timeLeft);
+        }
+
+        // Update status display
+        function updateStatus() {
+            if (isWorkMode) {
+                statusDisplay.textContent = 'Work tijd!';
+                statusDisplay.className = 'status work';
+            } else {
+                statusDisplay.textContent = 'Break tijd!';
+                statusDisplay.className = 'status break';
+            }
+        }
+
+        // Start de timer
+        function startTimer() {
+            if (isRunning) return; // Voorkom dubbele timers
+            
+            isRunning = true;
+            startBtn.textContent = 'Resume';
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateDisplay();
+
+                // Check of timer op 0 is
+                if (timeLeft === 0) {
+                    handleTimerComplete();
+                }
+            }, 1000);
+        }
+
+        // Pause de timer
+        function pauseTimer() {
+            if (!isRunning) return;
+            
+            isRunning = false;
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+
+        // Reset de timer
+        function resetTimer() {
+            pauseTimer();
+            isRunning = false;
+            
+            if (isWorkMode) {
+                timeLeft = 25 * 60;
+            } else {
+                timeLeft = 5 * 60;
+            }
+            
+            updateDisplay();
+            startBtn.textContent = 'Start';
+        }
+
+        // Wissel tussen work en break mode
+        function switchMode() {
+            isWorkMode = !isWorkMode;
+            
+            if (isWorkMode) {
+                timeLeft = 25 * 60;
+            } else {
+                timeLeft = 5 * 60;
+            }
+            
+            updateStatus();
+            updateDisplay();
+        }
+
+        // Afhandelen wanneer timer compleet is
+        function handleTimerComplete() {
+            pauseTimer();
+            
+            // Als we net een work sessie hebben voltooid
+            if (isWorkMode) {
+                pomodoroCount++;
+                counterValue.textContent = pomodoroCount;
+                
+                // Speel een geluid (optioneel - browser moet toestemming geven)
+                try {
+                    const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBTGH0fPTgjMGHm7A7+OZURE');
+                    audio.play().catch(() => {}); // Negeer errors als autoplay geblokkeerd is
+                } catch (e) {}
+            }
+            
+            // Wissel naar de andere mode
+            switchMode();
+            
+            // Start automatisch de volgende sessie
+            startTimer();
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', startTimer);
+        pauseBtn.addEventListener('click', pauseTimer);
+        resetBtn.addEventListener('click', resetTimer);
+
+        // Initialiseer de display
+        updateDisplay();
+        updateStatus();
+    </script>
+</body>
+</html>
